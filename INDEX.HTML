@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDODIOSBOLA</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+  body{
+    background:#050505;
+    color:#fff;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+  }
+  canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;}
+
+  /* Título encima de portada */
+  #title{
+    font-size:1.2rem;
+    text-transform:uppercase;
+    color:#fff;
+    letter-spacing:2px;
+    margin-bottom:10px;
+    text-align:center;
+    z-index:2;
+    text-shadow:0 0 15px rgba(0,180,255,0.6);
+  }
+
+  /* Contenedor principal */
+  #mainContainer{
+    width:90%;
+    max-width:450px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:20px;
+    transition: all 0.8s ease;
+  }
+  .cover-container{
+    width:100%;
+    cursor:pointer;
+    perspective:1000px;
+    transition: all 0.8s ease;
+    position:relative;
+  }
+  .cover-container img{
+    width:100%;
+    display:block;
+    object-fit:cover;
+    transition: transform 0.3s, filter 0.3s;
+    will-change: transform, filter;
+    border-radius:4px;
+    border:0;
+    box-shadow:0 0 20px rgba(0,180,255,0.4);
+  }
+
+  /* Layout expandido tipo Spotify */
+  .expanded-layout{
+    flex-direction:row;
+    justify-content:center;
+    align-items:center;
+    max-width:1000px;
+  }
+  .expanded-layout .cover-container{
+    flex:1;
+    max-width:400px;
+    transform: scale(1.1);
+  }
+  .player-container{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    opacity:0;
+    transform: translateX(50px);
+    transition: all 0.6s ease;
+  }
+  .player-container.visible{
+    opacity:1;
+    transform: translateX(0);
+  }
+
+  .player{display:flex;gap:10px;}
+  button{
+    background:rgba(255,255,255,0.05);
+    border:2px solid #fff;
+    color:#fff;
+    padding:10px 25px;
+    font-size:0.9rem;
+    border-radius:0;
+    cursor:pointer;
+    transition:0.3s;
+  }
+  button:hover{background:#fff;color:#050505;transform:scale(1.05);box-shadow:0 0 20px #fff;}
+  #bandcampBtn{display:none;margin-top:10px;border:2px solid #1db954;padding:10px 25px;border-radius:0;color:#1db954;}
+  #bandcampBtn:hover{background:#1db954;color:#050505;box-shadow:0 0 20px #1db954;}
+
+  /* Barra de progreso fina y brillante */
+  #progressContainer{
+    width:100%;
+    height:3px;
+    background:rgba(255,255,255,0.08);
+    border-radius:2px;
+    overflow:hidden;
+    margin-top:5px;
+    position:relative;
+  }
+  #progressBar{
+    width:0%;
+    height:100%;
+    background:linear-gradient(90deg, rgba(0,180,255,0.7), rgba(0,220,255,0.9));
+    box-shadow:0 0 10px rgba(0,180,255,0.4);
+    transition: width 0.1s linear;
+  }
+
+  @media(max-width:800px){
+    .expanded-layout{flex-direction:column;align-items:center;}
+    .player-container{flex-direction:row;gap:10px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="title">EDODIOSBOLA</div>
+
+<div id="mainContainer">
+  <div class="cover-container" id="cover">
+    <img src="cover.png" alt="Portada">
+  </div>
+
+  <div class="player-container" id="playerContainer">
+    <div class="player">
+      <button id="playBtn">▶ Play</button>
+      <button id="stopBtn">⏹ Stop</button>
+    </div>
+    <div id="progressContainer"><div id="progressBar"></div></div>
+    <button id="bandcampBtn" onclick="window.open('https://edodiosbola4.bandcamp.com/', '_blank')">Escúchalo en Bandcamp</button>
+  </div>
+</div>
+
+<audio id="audio" src="track.mp3"></audio>
+<canvas id="bgCanvas"></canvas>
+
+<script>
+// --- Audio ---
+const audio=document.getElementById('audio');
+const playBtn=document.getElementById('playBtn');
+const stopBtn=document.getElementById('stopBtn');
+const bandcampBtn=document.getElementById('bandcampBtn');
+const progressBar=document.getElementById('progressBar');
+
+playBtn.addEventListener('click',()=>audio.play());
+stopBtn.addEventListener('click',()=>{audio.pause();audio.currentTime=0;progressBar.style.width='0%';});
+audio.addEventListener('ended',()=>{bandcampBtn.style.display='inline-block'; progressBar.style.width='0%';});
+
+// --- Barra de progreso ---
+audio.addEventListener('timeupdate',()=>{
+  const percent=(audio.currentTime/audio.duration)*100;
+  progressBar.style.width=percent+'%';
+});
+
+// --- Fondo estilo Aquatic Ambience ---
+const canvas=document.getElementById('bgCanvas');
+const ctx=canvas.getContext('2d');
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+
+let bubbles=[];
+const colors=['rgba(0,150,200,0.08)','rgba(0,180,220,0.06)','rgba(0,130,180,0.07)','rgba(0,160,210,0.05)'];
+for(let i=0;i<30;i++){
+  bubbles.push({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    vx:(Math.random()*0.2+0.02)*(Math.random()<0.5?-1:1),
+    vy:(Math.random()*0.2+0.02)*(Math.random()<0.5?-1:1),
+    radius:150+Math.random()*200,
+    color:colors[Math.floor(Math.random()*colors.length)]
+  });
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  bubbles.forEach(b=>{
+    if(b.x+b.radius>canvas.width||b.x-b.radius<0) b.vx*=-1;
+    if(b.y+b.radius>canvas.height||b.y-b.radius<0) b.vy*=-1;
+    b.x+=b.vx;b.y+=b.vy;
+    const grad=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.radius);
+    grad.addColorStop(0,b.color);
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=grad;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+  });
+
+  // Halo constante portada
+  const cover=document.querySelector('.cover-container');
+  const rect=cover.getBoundingClientRect();
+  const haloX=rect.left+rect.width/2;
+  const haloY=rect.top+rect.height/2;
+  const haloRadius=Math.max(rect.width,rect.height);
+  const haloGrad=ctx.createRadialGradient(haloX,haloY,0,haloX,haloY,haloRadius);
+  haloGrad.addColorStop(0,'rgba(0,180,255,0.15)');
+  haloGrad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=haloGrad;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+// --- Portada efecto líquido ---
+const cover=document.getElementById('cover');
+const img=cover.querySelector('img');
+cover.addEventListener('mousemove',e=>{
+  const rect=cover.getBoundingClientRect();
+  const x=(e.clientX-rect.left)/rect.width;
+  const y=(e.clientY-rect.top)/rect.height;
+  const moveX=(x-0.5)*25;
+  const moveY=(y-0.5)*25;
+  const blur=Math.abs(x-0.5+y-0.5)*4;
+  img.style.transform=`translate(${moveX}px, ${moveY}px) scale(1.05)`;
+  img.style.filter=`blur(${blur}px)`;
+});
+cover.addEventListener('mouseleave',()=>{img.style.transform='translate(0px,0px) scale(1)'; img.style.filter='blur(0px)';});
+
+// --- Click portada: expandir layout tipo Spotify ---
+const mainContainer=document.getElementById('mainContainer');
+const playerContainer=document.getElementById('playerContainer');
+cover.addEventListener('click',()=>{
+  mainContainer.classList.add('expanded-layout');
+  playerContainer.classList.add('visible');
+});
+</script>
+
+</body>
+</html>
